@@ -8,4 +8,5 @@ __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
 .chroma/
+.chromadb/
 .DS_Store
