@@ -26,3 +26,5 @@ Notes
 
 - Uses `all-MiniLM-L6-v2` from SentenceTransformers for embeddings.
 - Data: put `.txt` files in the `data/` folder before running `ingest.py`.
+- Re-running `ingest.py` updates existing documents (ids are the file paths), so results are not duplicated.
+- Requires Chroma 0.5 or newer (`PersistentClient` API).

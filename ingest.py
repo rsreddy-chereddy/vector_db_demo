@@ -5,10 +5,8 @@ Usage: python ingest.py --source data --persist_dir .chromadb
 """
 import os
 import argparse
-import uuid
 
 import chromadb
-from chromadb.config import Settings
 from sentence_transformers import SentenceTransformer
 
 
@@ -26,7 +24,8 @@ def load_texts(source):
                     continue
                 texts.append(text)
                 metadatas.append({"source": os.path.relpath(path)})
-                ids.append(str(uuid.uuid4()))
+                # Stable id per file, so re-running ingest updates instead of duplicating
+                ids.append(os.path.relpath(path, source))
     return texts, metadatas, ids
 
 
@@ -47,15 +46,14 @@ def main():
     embeddings = model.encode(texts, show_progress_bar=True)
 
     print(f"Connecting to Chroma (persist dir: {args.persist_dir})")
-    client = chromadb.Client(Settings(chroma_db_impl="duckdb+parquet", persist_directory=args.persist_dir))
+    client = chromadb.PersistentClient(path=args.persist_dir)
     collection = client.get_or_create_collection(name=args.collection)
 
     # Ensure embeddings are lists
     emb_list = embeddings.tolist() if hasattr(embeddings, 'tolist') else embeddings
-    collection.add(documents=texts, metadatas=metadatas, ids=ids, embeddings=emb_list)
-    client.persist()
+    collection.upsert(documents=texts, metadatas=metadatas, ids=ids, embeddings=emb_list)
 
-    print(f"Added {len(texts)} documents to collection '{args.collection}' in {args.persist_dir}")
+    print(f"Upserted {len(texts)} documents to collection '{args.collection}' in {args.persist_dir}")
 
 
 if __name__ == '__main__':
